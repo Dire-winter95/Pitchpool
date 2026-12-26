@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pitchpool MVP</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    label { display: block; margin: 6px 0; }
+    input, button { padding: 8px 10px; border-radius: 8px; border: 0; margin-top: 4px; }
+    button { background: #22c55e; color: #052e16; font-weight: 700; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 6px; border-bottom: 1px solid #334155; }
+  </style>
+</head>
+<body>
+  <h1>Pitchpool MVP</h1>
+
+  <div class="card">
+    <h2>Pool Payout Preview</h2>
+    <label>Total Pool: <input id="poolInput" type="number" value="1000" /></label>
+    <label>Rake (%): <input id="rakeInput" type="number" value="10" /></label>
+    <label>Winning Shares: <input id="sharesInput" type="number" value="4" /></label>
+    <button id="calcBtn" type="button">Calculate</button>
+    <p id="poolResult"></p>
+  </div>
+
+  <div class="card">
+    <h2>League Standings</h2>
+    <table>
+      <thead>
+        <tr><th>Player</th><th>Pts</th><th>GD</th><th>GF</th></tr>
+      </thead>
+      <tbody id="standingsBody"></tbody>
+    </table>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
