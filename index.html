@@ -1,165 +1,100 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pitchpool MVP</title>
-  <link rel="icon" href="./Gemini_Generated_Image_3aef1415bcd63599.jpeg" type="image/jpeg" />
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --line: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-    }
-    .brand-banner {
-  margin-bottom: 14px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: #090614;
-}
-.brand-banner img {
-  display: block;
-  width: 100%;
-  max-height: 220px;
-  object-fit: contain;
-}
-    * { box-sizing: border-box; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      margin: 0;
-      padding: 16px;
-      line-height: 1.45;
-    }
-    h1 { margin: 0 0 14px; font-size: 1.5rem; }
-    h2 { margin: 0 0 10px; font-size: 1.1rem; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    label { display: block; margin: 8px 0; color: var(--muted); font-size: 0.9rem; }
-    input, select, button {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: #0f172a;
-      color: var(--text);
-      margin-top: 4px;
-      font-size: 0.95rem;
-    }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .row > * { flex: 1 1 120px; }
-    button {
-      background: var(--accent);
-      color: #052e16;
-      border: 0;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    button.secondary { background: #334155; color: var(--text); }
-    button.warn { background: var(--warn); color: #1c1917; }
-    button.danger { background: var(--danger); color: #fff; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      background: #334155;
-      color: var(--text);
-    }
-    .badge.ok { background: #14532d; color: #86efac; }
-    .badge.ai { background: #451a03; color: #fcd34d; }
-    .badge.dispute { background: #450a0a; color: #fca5a5; }
-    .chat-box {
-      background: #0f172a;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px;
-      max-height: 170px;
-      overflow-y: auto;
-      margin-top: 8px;
-      font-size: 0.88rem;
-    }
-    .msg { margin-bottom: 6px; }
-    .msg strong { color: #86efac; }
-    .hint { color: var(--muted); font-size: 0.82rem; margin: 6px 0 0; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PitchPool</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#eef3ef;--card:#fff;--ink:#10261c;--mute:#52665b;--line:#cfdcd3;--pitch:#0d5c3a;--flood:#ffd23f}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1a13;--card:#14281e;--ink:#eaf4ee;--mute:#9db5a7;--line:#27443450}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;padding-bottom:80px}
+h1,h2,.big{font-family:'Barlow Condensed',Impact,sans-serif;line-height:1.1;margin:0 0 12px}
+header{background:var(--pitch);color:#fff;padding:14px 16px}
+header b{font:700 28px 'Barlow Condensed',Impact,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.score{background:var(--pitch);color:#fff;text-align:center;border-bottom:6px solid var(--flood)}
+.big{font-size:30px}
+small,.mute{color:var(--mute)}.score small{color:#d5eadf}
+a{color:inherit}
+a.card{display:block;text-decoration:none}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav a{flex:1;text-align:center;padding:18px 0;text-decoration:none;font-weight:600}
+nav a[aria-current]{box-shadow:inset 0 4px var(--flood)}
+button,input,select{font:inherit;width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 10px}
+button{background:var(--flood);color:#10261c;border:0;font-weight:600}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+img{max-width:100%;border-radius:8px}
+</style>
 </head>
 <body>
-  <header class="brand-banner">
-  <img src="./Gemini_Generated_Image_3aef1415bcd63599.jpeg" alt="PitchPool" />
-  </header>
-  <h1>Pitchpool MVP</h1>
+<header><b>PitchPool</b><br>Demo with sample data. Nothing is saved yet.</header>
+<main id="app"></main>
+<nav id="nav"><a href="#home">Home</a><a href="#table">Table</a><a href="#predict">Predict</a></nav>
+<script>
+const app=document.getElementById('app');
+const fixtures=[['Lagos Lions','Abidjan Elephants','Today, 8:00 pm'],['Accra Stars','Dakar Eagles','Sunday, 6:00 pm']];
+const results=[['Lagos Lions',2,1,'Accra Stars'],['Dakar Eagles',0,0,'Abidjan Elephants'],['Abidjan Elephants',3,1,'Accra Stars']];
 
-  <div class="card">
-    <h2>Match Room &amp; Dual-Screenshot Proof</h2>
-    <label>
-      Fixture
-      <select id="fixtureSelect"></select>
-    </label>
-    <p>Status: <span id="proofBadge" class="badge">Pending Dual Proof</span></p>
+function table(){
+  const t={};
+  const row=n=>t[n]||(t[n]={n,p:0,gd:0,gf:0});
+  for(const [h,a,b,w] of results){
+    const x=row(h),y=row(w);
+    x.gf+=a;y.gf+=b;x.gd+=a-b;y.gd+=b-a;
+    if(a>b)x.p+=3;else if(b>a)y.p+=3;else{x.p++;y.p++}
+  }
+  return Object.values(t).sort((a,b)=>b.p-a.p||b.gd-a.gd||b.gf-a.gf);
+}
 
-    <div class="row">
-      <label>
-        Home Proof (Screenshot)
-        <input id="homeProofInput" type="file" accept="image/*" />
-      </label>
-      <label>
-        Away Proof (Screenshot)
-        <input id="awayProofInput" type="file" accept="image/*" />
-      </label>
-    </div>
-    <p id="proofFilesText" class="hint">No proofs attached yet.</p>
+const pages={
+home:()=>'<h1>Upcoming matches</h1>'+fixtures.map((f,i)=>`<a class="card score" href="#match${i}"><div class="big">${f[0]} v ${f[1]}</div><small>${f[2]}. Tap to open the match room</small></a>`).join('')+
+ '<h2>Latest results</h2>'+results.map(r=>`<div class="card">${r[0]} <b>${r[1]} - ${r[2]}</b> ${r[3]}</div>`).join(''),
 
-    <div class="row">
-      <button id="aiCheckBtn" type="button" class="warn">Queue AI Check</button>
-      <button id="verifyBtn" type="button">Admin Verify</button>
-      <button id="disputeBtn" type="button" class="danger">Flag Dispute</button>
-    </div>
+table:()=>'<h1>League table</h1><div class="card"><table><tr><th>Team</th><th>Pts</th><th>GD</th><th>GF</th></tr>'+
+ table().map(r=>`<tr><td>${r.n}</td><td>${r.p}</td><td>${r.gd}</td><td>${r.gf}</td></tr>`).join('')+'</table></div>',
 
-    <div id="chatBox" class="chat-box"></div>
-    <div class="row">
-      <input id="chatAuthor" type="text" placeholder="Your name (e.g. Israel)" />
-      <input id="chatInput" type="text" placeholder="Message match room..." />
-      <button id="sendChatBtn" type="button" class="secondary">Send</button>
-    </div>
-  </div>
+match:i=>{const f=fixtures[i];return `<div class="card score"><div class="big">${f[0]} v ${f[1]}</div><small>${f[2]}. Scheduled</small></div>
+ <div class="card"><h2>Match proof</h2>${[f[0],f[1]].map((n,s)=>`<label>${n} screenshot<input type="file" accept="image/*" data-s="${s}"></label><div id="p${s}"></div>`).join('')}
+ <small>Preview only. Uploading to admins comes in a later step.</small></div>`},
 
-  <div class="card">
-    <h2>Pool Payout Preview</h2>
-    <div class="row">
-      <label>Total Pool <input id="poolInput" type="number" value="1000" /></label>
-      <label>Rake (%) <input id="rakeInput" type="number" value="10" /></label>
-      <label>Winning Shares <input id="sharesInput" type="number" value="4" /></label>
-    </div>
-    <button id="calcBtn" type="button">Calculate</button>
-    <p id="poolResult"></p>
-  </div>
+predict:()=>`<h1>Predict</h1><div class="card">
+ <label>Match<select id="m">${fixtures.map((f,i)=>`<option value="${i}">${f[0]} v ${f[1]}</option>`).join('')}</select></label>
+ <label>Your pick<select id="k"></select></label>
+ <label>Credits<input id="s" type="number" min="1" value="100"></label>
+ <div class="score card"><div class="big" id="out"></div><small>Estimate. It changes as more people join the pool. Rake is 10%.</small></div>
+ <small>Admin form guide (does not set the payout): <span id="g"></span></small></div>`
+};
 
-  <div class="card">
-    <h2>League Standings</h2>
-    <table>
-      <thead>
-        <tr><th>Team</th><th>Pts</th><th>GD</th><th>GF</th></tr>
-      </thead>
-      <tbody id="standingsBody"></tbody>
-    </table>
-  </div>
+// sample pools and admin guide odds: home, draw, away
+const pools=[[400,150,300],[200,100,250]],guide=[['2.40','3.20','2.60'],['2.10','3.00','3.10']];
 
-  <script src="./app.js"></script>
+function estimate(){
+  const i=+m.value,pick=+k.value,stake=Math.max(0,+s.value||0),p=pools[i];
+  const total=p[0]+p[1]+p[2]+stake;
+  out.textContent=stake?`Win about ${Math.floor(total*0.9*stake/(p[pick]+stake))} credits`:'Enter your credits';
+}
+
+function show(){
+  const h=location.hash.slice(1)||'home';
+  const match=h.match(/^match([01])$/);
+  const page=match?'match':pages[h]?h:'home';
+  app.innerHTML=pages[page](match&&+match[1]);
+  document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+(match?'home':page)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(page==='predict'){
+    const fill=()=>{const f=fixtures[m.value];k.innerHTML=[f[0]+' win','Draw',f[1]+' win'].map((t,i)=>`<option value="${i}">${t}</option>`).join('');g.textContent=guide[m.value].join(' / ');estimate()};
+    m.onchange=fill;k.onchange=s.oninput=estimate;fill();
+  }
+  scrollTo(0,0);
+}
+app.addEventListener('change',e=>{
+  const file=e.target.files&&e.target.files[0];
+  if(file)document.getElementById('p'+e.target.dataset.s).innerHTML=`<img alt="Screenshot preview" src="${URL.createObjectURL(file)}">`;
+});
+addEventListener('hashchange',show);
+show();
+</script>
 </body>
 </html>
