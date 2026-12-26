@@ -5,23 +5,130 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pitchpool MVP</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
-    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-    label { display: block; margin: 6px 0; }
-    input, button { padding: 8px 10px; border-radius: 8px; border: 0; margin-top: 4px; }
-    button { background: #22c55e; color: #052e16; font-weight: 700; cursor: pointer; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th, td { text-align: left; padding: 6px; border-bottom: 1px solid #334155; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --line: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      line-height: 1.45;
+    }
+    h1 { margin: 0 0 14px; font-size: 1.5rem; }
+    h2 { margin: 0 0 10px; font-size: 1.1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label { display: block; margin: 8px 0; color: var(--muted); font-size: 0.9rem; }
+    input, select, button {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #0f172a;
+      color: var(--text);
+      margin-top: 4px;
+      font-size: 0.95rem;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .row > * { flex: 1 1 120px; }
+    button {
+      background: var(--accent);
+      color: #052e16;
+      border: 0;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button.warn { background: var(--warn); color: #1c1917; }
+    button.danger { background: var(--danger); color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #334155;
+      color: var(--text);
+    }
+    .badge.ok { background: #14532d; color: #86efac; }
+    .badge.ai { background: #451a03; color: #fcd34d; }
+    .badge.dispute { background: #450a0a; color: #fca5a5; }
+    .chat-box {
+      background: #0f172a;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      max-height: 170px;
+      overflow-y: auto;
+      margin-top: 8px;
+      font-size: 0.88rem;
+    }
+    .msg { margin-bottom: 6px; }
+    .msg strong { color: #86efac; }
+    .hint { color: var(--muted); font-size: 0.82rem; margin: 6px 0 0; }
   </style>
 </head>
 <body>
   <h1>Pitchpool MVP</h1>
 
   <div class="card">
+    <h2>Match Room &amp; Dual-Screenshot Proof</h2>
+    <label>
+      Fixture
+      <select id="fixtureSelect"></select>
+    </label>
+    <p>Status: <span id="proofBadge" class="badge">Pending Dual Proof</span></p>
+
+    <div class="row">
+      <label>
+        Home Proof (Screenshot)
+        <input id="homeProofInput" type="file" accept="image/*" />
+      </label>
+      <label>
+        Away Proof (Screenshot)
+        <input id="awayProofInput" type="file" accept="image/*" />
+      </label>
+    </div>
+    <p id="proofFilesText" class="hint">No proofs attached yet.</p>
+
+    <div class="row">
+      <button id="aiCheckBtn" type="button" class="warn">Queue AI Check</button>
+      <button id="verifyBtn" type="button">Admin Verify</button>
+      <button id="disputeBtn" type="button" class="danger">Flag Dispute</button>
+    </div>
+
+    <div id="chatBox" class="chat-box"></div>
+    <div class="row">
+      <input id="chatAuthor" type="text" placeholder="Your name (e.g. Israel)" />
+      <input id="chatInput" type="text" placeholder="Message match room..." />
+      <button id="sendChatBtn" type="button" class="secondary">Send</button>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>Pool Payout Preview</h2>
-    <label>Total Pool: <input id="poolInput" type="number" value="1000" /></label>
-    <label>Rake (%): <input id="rakeInput" type="number" value="10" /></label>
-    <label>Winning Shares: <input id="sharesInput" type="number" value="4" /></label>
+    <div class="row">
+      <label>Total Pool <input id="poolInput" type="number" value="1000" /></label>
+      <label>Rake (%) <input id="rakeInput" type="number" value="10" /></label>
+      <label>Winning Shares <input id="sharesInput" type="number" value="4" /></label>
+    </div>
     <button id="calcBtn" type="button">Calculate</button>
     <p id="poolResult"></p>
   </div>
@@ -30,7 +137,7 @@
     <h2>League Standings</h2>
     <table>
       <thead>
-        <tr><th>Player</th><th>Pts</th><th>GD</th><th>GF</th></tr>
+        <tr><th>Team</th><th>Pts</th><th>GD</th><th>GF</th></tr>
       </thead>
       <tbody id="standingsBody"></tbody>
     </table>
