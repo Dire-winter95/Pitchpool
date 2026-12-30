@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PitchPool</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><b>PitchPool</b><br>Demo with sample data. Nothing is saved yet.</header>
+<main id="app"></main>
+<nav id="nav"><a href="#home">Home</a><a href="#table">Table</a><a href="#predict">Predict</a><a href="#admin" id="adminLink" hidden>Manage</a><a href="#account">Account</a></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Paste your two Supabase values between the quotes
+const SUPABASE_URL='https://llluzrntiqcuxedtkeqt.supabase.co';
+const SUPABASE_KEY='sb_publishable_YjGqwkBQl-2G8Etf9UCMgQ_2ca8So7c';
+const db=SUPABASE_URL&&window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+const app=document.getElementById('app');
+let matches=[],fixtures=[],results=[],adjust=[],teams=[],comps=[],chosen=0,role='',fav='';
+let theme='';try{theme=localStorage.getItem('theme')||''}catch(e){}
+document.documentElement.dataset.theme=theme;
+const compName=id=>esc(comps.find(c=>c.id===id)?.name||'');
+const options=(list,key)=>list.map(x=>`<option value="${esc(x[key])}">${esc(x.name)}</option>`).join('');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const isAdmin=()=>role==='admin'||role==='super_admin';
+async function load(){
+  if(!db)return;
+  const {data,error}=await db.from('matches').select('*').order('kickoff');
+  if(error){console.error(error);return}
+  matches=data;
+  const [tm,cp]=await Promise.all(['teams','competitions'].map(n=>db.from(n).select('*').order('name')));
+  if(tm.error||cp.error)console.error(tm.error||cp.error);else{teams=tm.data;comps=cp.data}
+  const a=await db.from('adjustments').select('*').order('id');
+  if(a.error)console.error(a.error);else adjust=a.data;
+  fixtures=data.filter(x=>x.home_score===null).map(x=>[esc(x.home),esc(x.away),new Date(x.kickoff).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+' · '+compName(x.competition_id)]);
+  results=data.filter(x=>x.home_score!==null).map(x=>[esc(x.home),x.home_score,x.away_score,esc(x.away),x.competition_id]);
+  if(location.hash!=='#account')show();
+}
+
+function table(){
+  const t={};
+  const row=n=>t[n]||(t[n]={n,p:0,gd:0,gf:0});
+  for(const [h,a,b,w] of results.filter(r=>r[4]===chosen)){
+    const x=row(h),y=row(w);
+    x.gf+=a;y.gf+=b;x.gd+=a-b;y.gd+=b-a;
+    if(a>b)x.p+=3;else if(b>a)y.p+=3;else{x.p++;y.p++}
+  }
+  for(const c of adjust.filter(c=>c.competition_id===chosen)){const r=row(esc(c.team));r.p+=c.pts;r.gd+=c.gd;r.gf+=c.gf}
+  return Object.values(t).sort((a,b)=>b.p-a.p||b.gd-a.gd||b.gf-a.gf);
+}
+
+const pages={
+home:()=>'<h1 id="hi">Welcome</h1><h2>Next matches</h2>'+fixtures.map((f,i)=>`<a class="card score" href="#match${i}"><div class="big">${f[0]} v ${f[1]}</div><small>${fav&&[f[0],f[1]].includes(esc(fav))?'⭐ Your team. ':''}${f[2]}. Tap to open the match room</small></a>`).join('')+
+ '<h2>Match history</h2>'+[...results].reverse().map(r=>`<div class="card">${r[0]} <b>${r[1]} - ${r[2]}</b> ${r[3]}<br><small>${compName(r[4])}</small></div>`).join(''),
+
+table:()=>{
+  const open=comps.filter(c=>matches.some(x=>x.competition_id===c.id)||adjust.some(x=>x.competition_id===c.id));
+  if(!open.length)return '<h1>Tables</h1><div class="card">No competition tables yet.</div>';
+  if(!open.some(c=>c.id===chosen))chosen=open[0].id;
+  return '<h1>Tables</h1><label>Competition<select id="comp">'+open.map(c=>`<option value="${c.id}" ${c.id===chosen?'selected':''}>${esc(c.name)}</option>`).join('')+'</select></label><div class="card"><table><tr><th>Team</th><th>Pts</th><th>GD</th><th>GF</th></tr>'+
+  table().map(r=>`<tr><td>${r.n}</td><td>${r.p}</td><td>${r.gd}</td><td>${r.gf}</td></tr>`).join('')+'</table></div>'+
+  adjust.filter(c=>c.competition_id===chosen).map(c=>`<div class="card"><small>${esc(c.team)}: ${c.pts} pts, ${c.gd} GD, ${c.gf} GF. ${esc(c.reason)}</small></div>`).join('');
+},
+
+match:i=>{const f=fixtures[i];return `<div class="card score"><div class="big">${f[0]} v ${f[1]}</div><small>${f[2]}. Scheduled</small></div>
+ <ol class="steps"><li aria-current="step">Scheduled</li><li>Upload proof</li><li>Admin review</li><li>Confirmed</li></ol>
+ <div class="card"><h2>Match proof</h2>${[f[0],f[1]].map((n,s)=>`<label>${n} screenshot<input type="file" accept="image/*" data-s="${s}"></label><div id="p${s}"></div>`).join('')}
+ <small>Preview only. Uploading to admins comes in a later step.</small></div>`},
+
+setup:()=>'<h1>Teams and competitions</h1><div id="set"></div>',
+
+admin:()=>'<h1>Manage matches</h1><div id="adm"></div>',
+
+account:()=>'<h1>Account</h1><div class="card" id="acc">Loading</div>',
+
+predict:()=>!fixtures.length?'<h1>Predict</h1><div class="card">No upcoming matches.</div>':`<h1>Predict</h1><div class="card">
+ <label>Match<select id="m">${fixtures.map((f,i)=>`<option value="${i}">${f[0]} v ${f[1]}</option>`).join('')}</select></label>
+ <label>Your pick<select id="k"></select></label>
+ <label>Credits<input id="s" type="number" min="1" value="100"></label>
+ <div class="score card"><div class="big" id="out"></div><small>Estimate. It changes as more people join the pool. Rake is 10%.</small></div></div>`
+};
+
+// sample pool until real predictions are built: home, draw, away
+const pool=[300,200,250];
+
+function estimate(){
+  const pick=+k.value,stake=Math.max(0,+s.value||0),p=pool;
+  const total=p[0]+p[1]+p[2]+stake;
+  out.textContent=stake?`Win about ${Math.floor(total*0.9*stake/(p[pick]+stake))} credits`:'Enter your credits';
+}
+
+let signedIn=db?null:false,guest=false,username='';
+function show(){
+  if(signedIn===null){app.textContent='Loading';return}
+  const locked=!signedIn&&!guest;
+  let h=location.hash.slice(1)||'home';
+  // guests can only look at Home and Table
+  if(locked||(!signedIn&&h!=='home'&&h!=='table'))h='account';
+  nav.hidden=locked;
+  const match=h.match(/^match(\d+)$/);
+  const page=match&&fixtures[match[1]]?'match':pages[h]?h:'home';
+  app.innerHTML=pages[page](match&&+match[1]);
+  adminLink.hidden=!isAdmin();
+  if(page==='admin')admin();
+  if(page==='setup')setup();
+  document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+(match?'home':page)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(page==='predict'&&fixtures.length){
+    const fill=()=>{const f=fixtures[m.value];k.innerHTML=[f[0]+' win','Draw',f[1]+' win'].map((t,i)=>`<option value="${i}">${t}</option>`).join('');estimate()};
+    m.onchange=fill;k.onchange=s.oninput=estimate;fill();
+  }
+  if(page==='account')account();
+  if(page==='home'&&username)hi.textContent='Welcome, '+username;
+  nav.querySelector('[href="#account"]').textContent=signedIn?'Account':'Log in';
+  scrollTo(0,0);
+}
+async function account(msg=''){
+  const box=document.getElementById('acc');
+  if(!box)return;
+  if(!db){box.textContent='Login is not connected yet. Add your Supabase URL and key in index.html.';return}
+  const {data:{session}}=await db.auth.getSession();
+  if(session){
+    const {data,error}=await db.from('profiles').select('username,role').eq('id',session.user.id).single();
+    box.innerHTML=`<h2></h2><p></p>
+    <label>Username<input id="nu" maxlength="30"></label><button id="su">Save username</button>
+    <label>Favourite team<select id="ft2"><option value="">None</option>${options(teams,'name')}</select></label>
+    <label>Theme<select id="tv"><option value="">Same as phone</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label>New password<input id="np" type="password" autocomplete="new-password"></label><button id="sp">Change password</button>
+    <p id="st" role="status"></p><button id="bye">Log out</button>`;
+    const q=id=>box.querySelector('#'+id),say=(error,ok)=>q('st').textContent=error?error.message:ok;
+    q('nu').value=data?data.username:'';q('ft2').value=fav;q('tv').value=theme;
+    q('su').onclick=async()=>{
+      const name=q('nu').value.trim();
+      const r=await db.from('profiles').update({username:name}).eq('id',session.user.id).select();
+      if(r.error||!r.data.length){q('st').textContent=r.error?.code==='23505'?'That username is taken.':r.error?.message||'Not saved.';return}
+      username=name;box.querySelector('h2').textContent=name;say(null,'Username saved.');
+    };
+    q('ft2').onchange=async()=>{
+      const team=q('ft2').value;
+      const {error}=await db.auth.updateUser({data:{team}});
+      if(!error)fav=team;say(error,'Favourite team saved.');
+    };
+    q('tv').onchange=()=>{
+      theme=q('tv').value;document.documentElement.dataset.theme=theme;
+      try{localStorage.setItem('theme',theme)}catch(e){}
+    };
+    q('sp').onclick=async()=>{
+      if(q('np').value.length<6){q('st').textContent='Use at least 6 characters.';return}
+      const {error}=await db.auth.updateUser({password:q('np').value});
+      if(!error)q('np').value='';say(error,'Password changed.');
+    };
+    box.querySelector('h2').textContent=data?data.username:'Profile not found';
+    box.querySelector('p').textContent=data?'Role: '+data.role:error.message;
+    box.querySelector('#bye').onclick=async()=>{await db.auth.signOut();account()};
+    return;
+  }
+  box.innerHTML=`<h2 id="title">Log in</h2><label>Email<input id="em" type="email"></label><label>Password<input id="pw" type="password"></label>
+  <button id="in">Log in</button><div id="reg" hidden><label>Username<input id="un"></label><label>Invite code (optional)<input id="ic"></label><button id="up">Create account</button></div><p id="msg" role="status"></p><a id="swap" href="#account">New member? Create an account</a><button id="guest">Continue as guest</button>`;
+  const $=id=>box.querySelector('#'+id);
+  $('msg').textContent=msg;
+  $('guest').onclick=()=>{guest=true;if(location.hash==='#home')show();else location.hash='home'};
+  $('swap').onclick=e=>{
+    e.preventDefault();
+    const signingUp=$('reg').hidden;
+    $('reg').hidden=!signingUp;$('in').hidden=signingUp;$('msg').textContent='';
+    $('title').textContent=signingUp?'Create account':'Log in';
+    $('swap').textContent=signingUp?'Already a member? Log in':'New member? Create an account';
+  };
+  $('in').onclick=async()=>{
+    const b=$('in');b.disabled=true;b.textContent='Logging in…';
+    const {error}=await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value});
+    b.disabled=false;b.textContent='Log in';
+    if(error)$('msg').textContent=error.message;else account();
+  };
+  $('up').onclick=async()=>{
+    const b=$('up');b.disabled=true;b.textContent='Creating account…';
+    const {data,error}=await db.auth.signUp({email:$('em').value,password:$('pw').value,
+      options:{data:{username:$('un').value.trim(),invite:$('ic').value.trim()}}});
+    b.disabled=false;b.textContent='Create account';
+    if(error)$('msg').textContent='Could not create the account. Check your username (it may be taken), email and password (6+ characters).';
+    else if(data.session)account();
+    else $('msg').textContent='Check your email to confirm, then log in.';
+  };
+}
+function setup(){
+  const box=document.getElementById('set');
+  if(!isAdmin()){box.textContent='Admins only.';return}
+  const block=(table,title,list)=>`<div class="card"><h2>${title}</h2><input data-name="${table}" aria-label="New name"><button data-add="${table}">Add</button>${list.map(x=>`<p>${esc(x.name)}<button data-remove="${table}" data-id="${x.id}">Remove</button></p>`).join('')}</div>`;
+  box.innerHTML='<p id="sm" role="status"></p>'+block('competitions','Competitions',comps)+block('teams','Teams',teams)+'<a class="card" href="#admin">Back to Manage</a>';
+  const done=async({error})=>{
+    if(error){box.querySelector('#sm').textContent=error.code==='23503'?'It has matches, so it cannot be removed.':error.code==='23505'?'That name already exists.':error.message;return}
+    await load();
+  };
+  box.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
+    const name=box.querySelector(`[data-name="${b.dataset.add}"]`).value.trim();
+    if(name)db.from(b.dataset.add).insert({name}).then(done);
+  });
+  box.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{
+    if(confirm('Remove it?'))db.from(b.dataset.remove).delete().eq('id',b.dataset.id).then(done);
+  });
+}
+function admin(){
+  const box=document.getElementById('adm');
+  if(!isAdmin()){box.textContent='Admins only.';return}
+  box.innerHTML=`<a class="card" href="#setup">Add teams and competitions</a><div class="card"><h2 id="ft">Add match</h2><label>Competition<select id="mc">${options(comps,'id')}</select></label><label>Home team<select id="th">${options(teams,'name')}</select></label><label>Away team<select id="ta">${options(teams,'name')}</select></label>
+  <label>Kickoff<input id="tk" type="datetime-local"></label><label>Home score (empty until played)<input id="sh" type="number" min="0"></label>
+  <label>Away score<input id="sa" type="number" min="0"></label><button id="save">Save match</button><p id="am" role="status"></p></div>`+
+  matches.filter(x=>x.home_score===null).map(x=>`<div class="card">${esc(x.home)} v ${esc(x.away)} ${x.home_score===null?'':`(${x.home_score} - ${x.away_score})`}
+  <button data-edit="${x.id}">Edit</button>${x.home_score===null?`<button data-del="${x.id}">Delete</button>`:''}</div>`).join('')+
+  `<div class="card"><h2>Correct the table</h2><small>Numbers are added to the team. Use a minus to take away.</small>
+  <label>Competition<select id="cc">${options(comps,'id')}</select></label><label>Team<select id="ct">${options(teams,'name')}</select></label><label>Points<input id="cp" type="number" value="0"></label>
+  <label>Goal difference<input id="cd" type="number" value="0"></label><label>Goals scored<input id="cf" type="number" value="0"></label>
+  <label>Reason<input id="cr"></label><button id="fix">Save correction</button><p id="cm" role="status"></p></div>`;
+  const $=id=>box.querySelector('#'+id);
+  let editing=null;
+  const done=async({data,error})=>{
+    if(error||!data.length){$('am').textContent=error?error.message:'Nothing changed. Check your admin role.';return}
+    await load();
+  };
+  $('save').onclick=()=>{
+    const num=id=>$(id).value===''?null:+$(id).value;
+    if(!$('mc').value||!$('th').value||$('th').value===$('ta').value||!$('tk').value){$('am').textContent='Pick a competition, two different teams and a kickoff.';return}
+    const row={competition_id:+$('mc').value,home:$('th').value.trim(),away:$('ta').value.trim(),kickoff:new Date($('tk').value).toISOString(),home_score:num('sh'),away_score:num('sa')};
+    if((row.home_score===null)!==(row.away_score===null)){$('am').textContent='Enter both scores or leave both empty.';return}
+    if(row.home_score!==null&&!confirm(`Final score: ${row.home} ${row.home_score} - ${row.away_score} ${row.away}. It will leave this screen. Save?`))return;
+    const t=db.from('matches');
+    (editing?t.update(row).eq('id',editing):t.insert(row)).select().then(done);
+  };
+  $('fix').onclick=async()=>{
+    const team=$('ct').value.trim(),reason=$('cr').value.trim();
+    if(!$('cc').value||!team||!reason){$('cm').textContent='Fill in the team and reason.';return}
+    $('fix').disabled=true;
+    const {error}=await db.from('adjustments').insert({competition_id:+$('cc').value,team,reason,pts:+$('cp').value,gd:+$('cd').value,gf:+$('cf').value});
+    if(error){$('cm').textContent=error.message;$('fix').disabled=false}else await load();
+  };
+  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(confirm('Delete this match?'))db.from('matches').delete().eq('id',b.dataset.del).select().then(done);
+  });
+  box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+    const x=matches.find(y=>y.id==b.dataset.edit);editing=x.id;
+    const d=new Date(x.kickoff);
+    $('ft').textContent='Edit match';$('mc').value=x.competition_id;$('th').value=x.home;$('ta').value=x.away;
+    $('tk').value=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    $('sh').value=x.home_score??'';$('sa').value=x.away_score??'';
+    scrollTo(0,0);
+  });
+}
+app.addEventListener('change',e=>{
+  if(e.target.id==='comp'){chosen=+e.target.value;show();return}
+  const file=e.target.files&&e.target.files[0];
+  if(file)document.getElementById('p'+e.target.dataset.s).innerHTML=`<img alt="Screenshot preview" src="${URL.createObjectURL(file)}">`;
+});
+addEventListener('hashchange',show);
+show();
+load();
+if(db)db.auth.onAuthStateChange((event,session)=>{
+  const now=!!session;
+  if(now===signedIn)return;
+  const justLoggedIn=signedIn===false&&now;
+  signedIn=now;guest=false;username='';role='';fav=session?.user.user_metadata.team||'';
+  if(now)setTimeout(async()=>{
+    const {data}=await db.from('profiles').select('username,role').eq('id',session.user.id).single();
+    if(data){username=data.username;role=data.role;show()}
+  });
+  setTimeout(()=>{if(justLoggedIn&&location.hash!=='#home')location.hash='home';else show()});
+});
+</script>
+</body>
+</html>
